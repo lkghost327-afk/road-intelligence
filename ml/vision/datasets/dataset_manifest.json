@@ -1,0 +1,109 @@
+{
+
+  "dataset_name": "BuildX_Road_Hazards_v1.0",
+
+  "date_created": "2026-11-03",
+
+  "taxonomy": {
+
+    "0": "POTHOLE",
+
+    "1": "SPEED_BREAKER",
+
+    "2": "LONGITUDINAL_CRACK",
+
+    "3": "TRANSVERSE_CRACK",
+
+    "4": "ALLIGATOR_CRACK"
+
+  },
+
+  "total_images": 565,
+
+  "splits": {
+
+    "train": {
+
+      "images": 395,
+
+      "negatives": 43,
+
+      "instances_by_class": {
+
+        "LONGITUDINAL_CRACK": 120,
+
+        "POTHOLE": 164,
+
+        "TRANSVERSE_CRACK": 19,
+
+        "ALLIGATOR_CRACK": 143,
+
+        "SPEED_BREAKER": 86
+
+      }
+
+    },
+
+    "val": {
+
+      "images": 84,
+
+      "negatives": 9,
+
+      "instances_by_class": {
+
+        "POTHOLE": 36,
+
+        "ALLIGATOR_CRACK": 28,
+
+        "LONGITUDINAL_CRACK": 22,
+
+        "SPEED_BREAKER": 19,
+
+        "TRANSVERSE_CRACK": 4
+
+      }
+
+    },
+
+    "test": {
+
+      "images": 86,
+
+      "negatives": 8,
+
+      "instances_by_class": {
+
+        "POTHOLE": 36,
+
+        "ALLIGATOR_CRACK": 41,
+
+        "TRANSVERSE_CRACK": 4,
+
+        "SPEED_BREAKER": 15,
+
+        "LONGITUDINAL_CRACK": 30
+
+      }
+
+    }
+
+  },
+
+  "class_counts": {
+
+    "POTHOLE": 236,
+
+    "SPEED_BREAKER": 120,
+
+    "LONGITUDINAL_CRACK": 172,
+
+    "TRANSVERSE_CRACK": 27,
+
+    "ALLIGATOR_CRACK": 212
+
+  },
+
+  "negative_samples": 60
+
+}

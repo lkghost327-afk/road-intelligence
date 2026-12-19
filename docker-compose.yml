@@ -1,0 +1,159 @@
+version: "3.9"
+
+services:
+  db:
+    image: postgis/postgis:15-3.3
+    container_name: road-db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-road}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-secret}
+      POSTGRES_DB: ${POSTGRES_DB:-roaddb}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./backend/migrations/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U road -d roaddb"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: road-redis
+    command: redis-server --appendonly yes
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  minio:
+    image: minio/minio:RELEASE.2023-12-15T00-34-00Z
+    container_name: road-minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-admin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-secret}
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - miniodata:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: road-api
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-road}:${POSTGRES_PASSWORD:-secret}@db:5432/${POSTGRES_DB:-roaddb}
+      - SYNC_DATABASE_URL=postgresql://${POSTGRES_USER:-road}:${POSTGRES_PASSWORD:-secret}@db:5432/${POSTGRES_DB:-roaddb}
+      - REDIS_URL=redis://redis:6379/0
+      - MINIO_ENDPOINT=minio:9000
+      - MINIO_ROOT_USER=${MINIO_ROOT_USER:-admin}
+      - MINIO_ROOT_PASSWORD=${MINIO_ROOT_PASSWORD:-secret}
+      - MINIO_BUCKET_NAME=${MINIO_BUCKET_NAME:-road-evidence}
+      - MINIO_SECURE=false
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  dispatcher:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: road-dispatcher
+    command: python -m app.workers.dispatcher
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-road}:${POSTGRES_PASSWORD:-secret}@db:5432/${POSTGRES_DB:-roaddb}
+      - REDIS_URL=redis://redis:6379/0
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  worker-clustering:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: road-worker-clustering
+    command: python -m app.workers.clustering
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-road}:${POSTGRES_PASSWORD:-secret}@db:5432/${POSTGRES_DB:-roaddb}
+      - REDIS_URL=redis://redis:6379/0
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  worker-risk:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: road-worker-risk
+    command: python -m app.workers.risk_scoring
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-road}:${POSTGRES_PASSWORD:-secret}@db:5432/${POSTGRES_DB:-roaddb}
+      - REDIS_URL=redis://redis:6379/0
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  worker-notify:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: road-worker-notify
+    command: python -m app.workers.notification
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-road}:${POSTGRES_PASSWORD:-secret}@db:5432/${POSTGRES_DB:-roaddb}
+      - REDIS_URL=redis://redis:6379/0
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: road-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  redisdata:
+  miniodata:

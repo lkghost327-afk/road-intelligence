@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application
+        android:usesCleartextTraffic="true">
+        <!-- Debug-only simulation automation broadcast receiver -->
+        <receiver
+            android:name="com.example.roadintelligence.simulation.SimulationBroadcastReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.buildx.DEBUG_SIMULATION" />
+                <action android:name="com.example.roadintelligence.SIMULATION_COMMAND" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

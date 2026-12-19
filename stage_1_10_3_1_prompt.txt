@@ -1,0 +1,656 @@
+<USER_REQUEST>
+
+# BuildX Stage 1.10.3.1 — Final Evidence Audit, Independent V2V Validation & Release Qualification
+
+
+
+
+
+Act as the Principal Automotive Systems Validation Engineer.
+
+
+
+
+
+Continue from the reported Stage 1.10.3 implementation. Preserve the working application and do not unnecessarily modify the communication or map architecture.
+
+
+
+
+
+The objective is to independently verify the Stage 1.10.3 claims, correct inconsistencies in the reports and qualify the physical devices for the next demonstration.
+
+
+
+
+
+## 1. Samsung stability verification
+
+
+
+
+
+Targets:
+
+
+
+
+
+- Samsung Galaxy M30s, Android 11.
+
+
+- OnePlus Nord CE4, Android 16.
+
+
+
+
+
+Inspect the actual source changes that eliminated repeated ADB broadcasts.
+
+
+
+
+
+Verify:
+
+
+
+
+
+- No ADB broadcast per telemetry frame.
+
+
+- No unbounded background ADB processes.
+
+
+- Persistent WebSocket communication.
+
+
+- Bounded subprocess execution.
+
+
+- No repeated `system_server_watchdog` events during the recorded verification period.
+
+
+
+
+
+Record:
+
+
+- Initial and final uptime.
+
+
+- Device reboot count.
+
+
+- Available RAM.
+
+
+- Available storage.
+
+
+- CPU load.
+
+
+- Battery temperature.
+
+
+- System thermal status.
+
+
+- ADB process count.
+
+
+- Simulation duration.
+
+
+
+
+
+Do not claim permanent resolution based only on one successful session.
+
+
+
+
+
+## 2. Reconcile V2V timestamp inconsistencies
+
+
+
+
+
+Inspect the two physical devices' actual logcat records.
+
+
+
+
+
+The supplied report contains chronological inconsistencies between sender and receiver timestamps.
+
+
+
+
+
+Implement or verify the measurement methodology.
+
+
+
+
+
+Requirements:
+
+
+
+
+
+- Use `SystemClock.elapsedRealtimeNanos()` or an appropriate monotonic clock for intervals within each Android device.
+
+
+- Measure ACK round-trip time entirely on the sender.
+
+
+- Measure receiver persistence time entirely on the receiver.
+
+
+- Use a documented clock-offset estimation protocol for cross-device one-way latency.
+
+
+- Never subtract unrelated monotonic timestamps.
+
+
+- Never report an unverified one-way latency as measured.
+
+
+
+
+
+Update the performance report with correct measurements.
+
+
+
+
+
+## 3. Verify BLE MTU and packet fragmentation
+
+
+
+
+
+For every GATT connection, capture:
+
+
+
+
+
+- Central device.
+
+
+- Peripheral device.
+
+
+- Negotiated ATT MTU callback value on both endpoints.
+
+
+- Actual application payload size.
+
+
+- Application-level fragment count.
+
+
+- BLE link-layer data length, where accessible.
+
+
+- Reassembly status.
+
+
+
+
+
+Clarify whether the system uses one bidirectional GATT connection or two independent directional connections.
+
+
+
+
+
+Do not describe an ATT MTU as a single physical radio packet.
+
+
+
+
+
+## 4. Prove real normal-mode V2V
+
+
+
+
+
+With the simulator completely disabled:
+
+
+
+
+
+Run direct BLE tests using:
+
+
+
+
+
+A. USER_REPORTED event.
+
+
+
+
+
+B. CAMERA_AI event, only if produced by the actual camera detection pipeline.
+
+
+
+
+
+C. Controlled diagnostic event, separately identified.
+
+
+
+
+
+Test both directions.
+
+
+
+
+
+For each source, verify:
+
+
+
+
+
+1. Event creation.
+
+
+2. Source classification.
+
+
+3. Local persistence.
+
+
+4. BLE transmission.
+
+
+5. Packet validation.
+
+
+6. Receiver persistence.
+
+
+7. ACK.
+
+
+8. Duplicate suppression.
+
+
+9. AheadHazardEngine processing.
+
+
+10. Actual warning visibility.
+
+
+
+
+
+Run the test with Wi-Fi, mobile data and backend unavailable.
+
+
+
+
+
+Do not substitute a diagnostic event for real-hazard verification.
+
+
+
+
+
+## 5. V2V stress testing
+
+
+
+
+
+Execute at least 100 test messages per direction, preferably more where practical.
+
+
+
+
+
+Record exact sample counts.
+
+
+
+
+
+Test:
+
+
+- Duplicate packets.
+
+
+- Corrupt packets.
+
+
+- Expired packets.
+
+
+- Connection interruption.
+
+
+- Reconnection.
+
+
+- Rapid hazard transmission.
+
+
+- Multiple events.
+
+
+- Background operation.
+
+
+- Screen-off behavior where supported.
+
+
+
+
+
+Provide separate results for Phone A and Phone B.
+
+
+
+
+
+## 6. Map rendering validation
+
+
+
+
+
+Inspect the persistent MapLibre implementation.
+
+
+
+
+
+Verify:
+
+
+- MapView remains stable through Compose recomposition.
+
+
+- GeoJSON sources are not recreated unnecessarily.
+
+
+- Line layers remain stable.
+
+
+- Style reloads are controlled.
+
+
+- GPS updates do not cause excessive geometry regeneration.
+
+
+- Camera animations do not restart unnecessarily.
+
+
+- ROAD, COMPASS and NORTH modes remain functional.
+
+
+
+
+
+Measure frame performance rather than merely claiming 60 FPS.
+
+
+
+
+
+Test on both physical devices for at least 20 minutes of continuous map movement.
+
+
+
+
+
+Capture screen recordings showing the route and corridor lines during updates.
+
+
+
+
+
+## 7. Ahead warning and real-world hazard validation
+
+
+
+
+
+Test actual hazard positioning.
+
+
+
+
+
+Check:
+
+
+
+
+
+- Ahead hazards.
+
+
+- Behind hazards.
+
+
+- Adjacent-road hazards.
+
+
+- Curved-road hazards.
+
+
+- GPS uncertainty.
+
+
+- Incorrect heading.
+
+
+- Stationary vehicle.
+
+
+- Pass detection.
+
+
+- Alert hysteresis.
+
+
+
+
+
+Ensure that a hazard 280 metres away is not described as being in immediate proximity unless the wording accurately reflects its distance.
+
+
+
+
+
+Never convert diagnostic events into genuine accident reports.
+
+
+
+
+
+## 8. Judge simulation verification
+
+
+
+
+
+Run:
+
+
+
+
+
+`python run_buildx_phone_simulation.py --scenario pothole-emergency --duration 60 --judge-mode --live-logs`
+
+
+
+
+
+Verify both phone displays against the actual runtime event stream.
+
+
+
+
+
+Check:
+
+
+- Vehicle positions.
+
+
+- Speeds.
+
+
+- Distance.
+
+
+- Closing speed.
+
+
+- TTC.
+
+
+- Hazard transmission.
+
+
+- Warning visibility.
+
+
+- Simulated braking.
+
+
+- Minimum separation.
+
+
+- Final risk state.
+
+
+
+
+
+Preserve the separate normal-mode BLE test path.
+
+
+
+
+
+## 9. Correct documentation
+
+
+
+
+
+Create:
+
+
+
+
+
+- BUILDX_STAGE_1_10_3_1_VERIFICATION_REPORT.md
+
+
+- BUILDX_V2V_REAL_WORLD_PERFORMANCE_REPORT.md
+
+
+- BUILDX_SAMSUNG_STABILITY_REPORT.md
+
+
+
+
+
+Resolve every conflicting timestamp, uptime, sample count and performance claim.
+
+
+
+
+
+Do not claim that the entire system has passed because Gradle builds successfully.
+
+
+
+
+
+Keep external Streamlit integration marked BLOCKED until actual external receipt is demonstrated.
+
+
+
+
+
+## 10. Final acceptance criteria
+
+
+
+
+
+The next release is accepted only when:
+
+
+
+
+
+- Samsung remains stable under controlled tests.
+
+
+- OnePlus remains stable.
+
+
+- Normal-mode BLE operates without simulation.
+
+
+- V2V works in both directions.
+
+
+- ACK occurs after durable persistence.
+
+
+- Latency measurements are reproducible.
+
+
+- Map lines remain stable.
+
+
+- Ahead alerts work with actual physical GPS and correct hazard classifications.
+
+
+- Simulation works independently.
+
+
+- All claims have supporting logs or physical evidence.
+
+
+
+
+
+Classify all findings as PASS, FAIL, UNVERIFIED, BLOCKED or NOT IMPLEMENTED.
+
+
+
+
+
+Preserve all working Stage 1.10.3 features and do not add unrelated features.
+
+</USER_REQUEST>
+
+<ADDITIONAL_METADATA>
+
+The current local time is: 2026-11-05T04:37:06+05:30.
+
+</ADDITIONAL_METADATA>
